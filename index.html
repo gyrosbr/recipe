@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#09090b" />
-<title>味觉档案 · 私房食谱</title>
+<title>味觉档案 · 我的私房食谱</title>
 <style>
 /* ==========================================================================
    1. 设计变量系统 - 高奢暗黑 UI 变量
@@ -89,6 +89,7 @@ body:before{
 }
 .page.flipped {transform: rotateY(-180deg);}
 
+
 .page-face {
   position: absolute;width: 100%;height: 100%;background: #161618; 
   backface-visibility: hidden;-webkit-backface-visibility: hidden; 
@@ -147,14 +148,21 @@ body:before{
   
   /* 当在手机端翻页时，我们通过透明度与位移来进行利落的单页滑切切换 */
   .page {
-    opacity: 0; pointer-events: none;
-    transform: translateX(10px);
-    transition: opacity 0.4s ease, transform 0.4s ease;
+    width:100%;
+    left:0;
+    opacity:0;
+    pointer-events:none;
+    transform:translateX(10px);
+    transition:opacity .35s ease,transform .35s ease;
   }
-  /* 处于当前高亮或未翻过去的页面显示出来 */
-  .page:not(.flipped) {
-    opacity: 1; pointer-events: auto;
-    transform: translateX(0);
+  .page:not(.flipped){
+    opacity:1;
+    pointer-events:auto;
+    transform:translateX(0);
+  }
+  .page.flipped{
+    opacity:0;
+    transform:translateX(-20px);
   }
   /* 移动端特殊封底/封面处理，让底层元素不漏光 */
   .book > .page-face { width: 100% !important; }
@@ -222,7 +230,7 @@ function initBook() {
   // 🟢 STEP 1: 创建第一张纸（遮盖右半边的“空白扉页”）
   const firstPage = document.createElement('div');
   firstPage.className = 'page';
-  firstPage.style.zIndex = allPosts.length + 10; 
+  firstPage.style.zIndex = 9999; 
 
   const firstFront = `
     <div style="display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%; color:var(--dim); font-size:13.5px; font-style:italic; text-align:center;">
@@ -320,7 +328,7 @@ function jumpToRecipe(targetPageIndex) {
       if(window.innerWidth <= 768) {
          page.style.zIndex = idx;
       } else {
-         page.style.zIndex = idx + 1;
+         if(window.innerWidth>768){page.style.zIndex = idx + 1;}
       }
     } else {
       page.classList.remove('flipped');
@@ -340,12 +348,12 @@ function jumpToRecipe(targetPageIndex) {
 function turnPage(direction) {
   if (direction === 1 && currentPageIndex < pagesElements.length - 1) {
     pagesElements[currentPageIndex].classList.add('flipped');
-    pagesElements[currentPageIndex].style.zIndex = currentPageIndex + 1;
+    if(window.innerWidth>768){pagesElements[currentPageIndex].style.zIndex = currentPageIndex + 1;}
     currentPageIndex++;
   } else if (direction === -1 && currentPageIndex > 0) {
     currentPageIndex--;
     pagesElements[currentPageIndex].classList.remove('flipped');
-    pagesElements[currentPageIndex].style.zIndex = pagesElements.length - currentPageIndex;
+    if(window.innerWidth>768){pagesElements[currentPageIndex].style.zIndex = pagesElements.length - currentPageIndex;}
   }
   updateControls();
 }
