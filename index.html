@@ -7,7 +7,7 @@
 <title>味觉档案 · 我的私房食谱</title>
 <style>
 /* ==========================================================================
-   1. 设计变量系统 - 沿用你原本的高奢暗黑 UI 变量
+   1. 设计变量系统 - 高奢暗黑 UI 变量
    ========================================================================== */
 :root{
   --bg:#09090b;--card:rgba(24,24,27,.72);--card2:rgba(39,39,42,.72);
@@ -74,7 +74,7 @@ body:before{
 .catalog-item time {font-size:11px;color:var(--dim);font-family:monospace;}
 
 /* ==========================================================================
-   3. 3D 书本设计
+   3. 3D 书本设计与层级防漏光
    ========================================================================== */
 .book-viewport{width: 100%;perspective: 2500px;}
 .book{
@@ -201,9 +201,8 @@ function initBook() {
   // 🟢 STEP 1: 创建第一张纸（也就是遮盖右半边的“空白扉页”）
   const firstPage = document.createElement('div');
   firstPage.className = 'page';
-  firstPage.style.zIndex = allPosts.length + 10; // 置于最顶层
+  firstPage.style.zIndex = allPosts.length + 10; 
 
-  // 扉页正面（一进网站看到的右半边）：干净优雅的低调留白
   const firstFront = `
     <div style="display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%; color:var(--dim); font-size:13.5px; font-style:italic; text-align:center;">
       <span>✨ 欢迎来到我的味觉空间</span>
@@ -211,15 +210,18 @@ function initBook() {
     </div>
   `;
 
-  // 扉页背面（当翻开第一页时，它转到左半边）：用来显示【第1个食谱】的全部步骤！
   let firstBack = '';
+  // 🛡️ 安全加固：确保 steps 数组存在再进行渲染，防止报错
   if (allPosts.length > 0) {
     const r = allPosts[0];
+    const stepsHtml = (r.steps && Array.isArray(r.steps)) ? r.steps.map(s => `<li>${s}</li>`).join('') : '';
     firstBack = `
-      <h2 class="recipe-title">${r.title}</h2>
-      <span class="recipe-tag">${r.tag} · ${r.time}</span>
-      <ol class="steps-list">${r.steps.map(s => `<li>${s}</li>`).join('')}</ol>
+      <h2 class="recipe-title">${r.title || '未命名食谱'}</h2>
+      <span class="recipe-tag">${r.tag || '私房菜'} · ${r.time || ''}</span>
+      <ol class="steps-list">${stepsHtml}</ol>
     `;
+  } else {
+    firstBack = `<div style="padding:40px; color:var(--dim);">暂无食谱数据</div>`;
   }
 
   firstPage.innerHTML = `
@@ -231,17 +233,13 @@ function initBook() {
 
   // 🟢 STEP 2: 遍历动态生成后面的纸张
   allPosts.forEach((recipe, index) => {
-    // 渲染左侧目录
     const li = document.createElement('li');
     li.className = 'catalog-item';
     li.id = `catalog-item-${index}`;
-    li.innerHTML = `<span>${recipe.title}</span><time>${recipe.time.slice(5)}</time>`;
+    li.innerHTML = `<span>${recipe.title}</span><time>${recipe.time ? recipe.time.slice(5) : ''}</time>`;
     li.onclick = () => jumpToRecipe(index + 1); 
     catalog.appendChild(li);
 
-    // 核心交叉排版算法：
-    // 这一页纸的【正面（右半边）】展现的是当前菜（Index）的图片或贴士
-    // 这一页纸的【背面（左半边）】展现的是下一首菜（Index + 1）的完整文字步骤！
     const nextRecipe = allPosts[index + 1];
     let currentFront = '';
     let nextBack = '';
@@ -253,7 +251,6 @@ function initBook() {
         ${recipe.caption ? `<div class="recipe-caption">${recipe.caption}</div>` : ''}
       `;
     } else {
-      // 如果没有图片，右半边就优雅地放置它的“厨神贴士”，绝对不抢占步骤！
       currentFront = `
         <div style="height:100%; display:flex; flex-direction:column; justify-content:center;">
           ${recipe.caption ? `<div class="recipe-caption" style="border-left-color:var(--a);">${recipe.caption}</div>` : `<div style="color:var(--dim); text-align:center; font-style:italic; font-size:13px;">Taste the life.</div>`}
@@ -261,15 +258,15 @@ function initBook() {
       `;
     }
 
-    // 2. 预渲染下一道菜的左半边（也就是当前纸张反过来的那一面）
+    // 2. 预渲染下一道菜的左半边
     if (nextRecipe) {
+      const nextStepsHtml = (nextRecipe.steps && Array.isArray(nextRecipe.steps)) ? nextRecipe.steps.map(s => `<li>${s}</li>`).join('') : '';
       nextBack = `
-        <h2 class="recipe-title">${nextRecipe.title}</h2>
-        <span class="recipe-tag">${nextRecipe.tag} · ${nextRecipe.time}</span>
-        <ol class="steps-list">${nextRecipe.steps.map(s => `<li>${s}</li>`).join('')}</ol>
+        <h2 class="recipe-title">${nextRecipe.title || '未命名食谱'}</h2>
+        <span class="recipe-tag">${nextRecipe.tag || '私房菜'} · ${nextRecipe.time || ''}</span>
+        <ol class="steps-list">${nextStepsHtml}</ol>
       `;
     } else {
-      // 如果没有下一首菜了，背面就是大结局封底
       nextBack = `
         <div style="display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%; color:var(--dim); font-size:14px; text-align:center;">
           <span>📖 档案已记录完毕</span>
@@ -325,6 +322,7 @@ function turnPage(direction) {
 
 // 同步指示器状态与左侧高亮
 function updateControls() {
+  if(!document.getElementById('prev-btn')) return;
   document.getElementById('prev-btn').disabled = currentPageIndex === 0;
   document.getElementById('next-btn').disabled = currentPageIndex === pagesElements.length - 1;
   
